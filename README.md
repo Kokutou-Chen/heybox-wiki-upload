@@ -14,9 +14,10 @@ CHANGELOG.md                版本记录
 .release.json               发布约定（仓库名、可见性、Release 正文来源）
 ```
 
-技能本体说明见 `skill/heybox-wiki-upload/SKILL.md`，流程契约见
+技能本体说明见 `skill/heybox-wiki-upload/SKILL.md`，流程规范见
 `skill/heybox-wiki-upload/references/workflow.md`。
 
+**详细使用方法：**
 ## 一、拿到技能包
 
 两种取法，任选其一：
@@ -124,7 +125,7 @@ python $SKILL/scripts/workflow_guide.py --kind full --stage finish --out . --gat
 打开 `https://c.xiaoheihe.cn/wiki/<WIKI_ID>/...` 对应的词条编辑器，切到**源码 / HTML 模式**，
 把 `*-正文片段-平台版.html` 整段粘进去，预览确认图片能显示，再保存提交。技能不碰发布环节。
 
-## 需要你亲自做的四件事
+## 省流版：需要你亲自做的四件事
 
 1. 在 `https://c.xiaoheihe.cn` 登录，并确认对目标百科有编辑权限。
 2. 导一次登录态（agent 代跑 `collect_secrets.js`，或手工准备两个 JSON）。
