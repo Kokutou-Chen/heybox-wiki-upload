@@ -1,0 +1,24 @@
+# 本地凭据（绝不入库）
+secrets/
+*.cookie
+*xhh-cookies.json
+*xhh-sig.json
+
+# 调试与缓存
+build/xhh/
+build/*.png
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 系统垃圾
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+~$*
+
+# 运行产物（可再生产物，不入库）
+*-平台版.html
+out/
