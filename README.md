@@ -25,8 +25,6 @@ CHANGELOG.md                版本记录
 1. **Release 资产**：在 Releases 页下载 `heybox-wiki-upload-<版本>.zip`（例如 `1.1.2`），解压。
 2. **仓库源码**：`Code → Download ZIP` 或 `git clone`，取其中的 `skill/heybox-wiki-upload/` 目录。
 
-无论哪种，检查一下解压结果：必须是 `heybox-wiki-upload/SKILL.md` 这一层，`SKILL.md`、`scripts/`、
-`references/` 三者都在根上。多套一层目录就进到有 `SKILL.md` 的那层。
 
 ## 二、装进 DSH
 
