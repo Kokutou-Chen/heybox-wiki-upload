@@ -32,6 +32,8 @@
 - **超链接一律剥成纯文本**，正文里不留 `<a>`；
 - 宽 <100px 的小图（DLC 图标、标记）转成行内文字徽章；
 - 图片统一写成 `<img width height style="max-width:100%;…" data-original class="lazy">`；
+- 表格转成带内联样式的 `<table>`；信息框（`infobox`）只取其中的图片，不搬它的竖排布局；
+- 图集（`ul.gallery`）逐张输出图片与说明；
 - 站点特有的断句、图注截断等修正通过 `--fixes` 传入 `{原文: 替换}` 的 JSON，不写死在代码里。
 
 ## 上传：为什么这么走
@@ -71,6 +73,26 @@
 `sync` 先按 `pictures/xhh-map.json` 里记录的 md5 判断图片是否变化，只传新增或内容变过的；
 回填阶段把正文里所有本地路径替换成 CDN 地址，所以重复执行不会重复上传，只会重出一份 HTML。
 文件名即 CDN key：改名等于换地址，必须重跑一次 `sync`。
+
+## 换百科：模板化路径
+
+同一个技能要服务多个百科时，只差四样东西：百科 ID、词条标题、源站 `api.php`、以及两份可选规则
+（图名映射与文本修正）。把这四样写成 `wikis/<WIKI_ID>.json` 就能复用同一套命令：
+
+```bash
+python scripts/run.py init --wiki <WIKI_ID> --title "词条名"
+```
+
+生成的模板长这样，`rules` / `fixes` 相对工作目录，文件不存在就跳过：
+
+```jsonc
+{ "wiki_id": 582010, "title": "…", "api": "https://…/api.php",
+  "rules": "rules.json", "fixes": "fixes.json" }
+```
+
+之后 `images` / `transcribe` / `fetch` 会自动从模板取标题、源站与两份规则文件；上传侧只要
+`--wiki <WIKI_ID>`（或 `HEYBOX_WIKI_ID`），CDN 前缀就是 `wiki/<WIKI_ID>/`，代码里没有任何写死的 ID。
+换一个百科 = `init` 一个新 ID，不需要改脚本。
 
 ## 配置文件的形状
 

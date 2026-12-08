@@ -30,6 +30,14 @@ KIND = "heybox-wiki-upload-capabilities"
 # (verb, domain, description, args[(name, type, required, default)])
 COMMANDS = [
     {
+        "name": "init",
+        "domain": "pipeline",
+        "description": "为某个百科生成 wikis/<ID>.json 模板（换百科只需要这一步）",
+        "paid": False,
+        "args": [("--wiki", "int", False, None), ("--title", "str", False, ""),
+                 ("--api", "str", False, None), ("--force", "flag", False, False)],
+    },
+    {
         "name": "fetch",
         "domain": "pipeline",
         "description": "抓取参考页面（MediaWiki 走 api.php），产出中间件 build/page.html",
@@ -42,15 +50,16 @@ COMMANDS = [
         "domain": "pipeline",
         "description": "从中间件 HTML 抽图、按规则命名、下载到 pictures/ 并写 images.json",
         "paid": False,
-        "args": [("--page", "path", False, "build/page.html"), ("--dir", "path", False, "pictures"),
-                 ("--rules", "path", False, None), ("--min-width", "int", False, 100)],
+        "args": [("--wiki", "int", False, None), ("--page", "path", False, "build/page.html"),
+                 ("--dir", "path", False, "pictures"), ("--rules", "path", False, None),
+                 ("--min-width", "int", False, 100)],
     },
     {
         "name": "transcribe",
         "domain": "pipeline",
         "description": "转写成平台编码习惯的正文片段与完整文档（剥链接、徽章、内联样式）",
         "paid": False,
-        "args": [("--page", "path", False, "build/page.html"),
+        "args": [("--wiki", "int", False, None), ("--page", "path", False, "build/page.html"),
                  ("--images", "path", False, "pictures/images.json"),
                  ("--title", "str", False, ""), ("--fragment", "path", False, "out/content.html"),
                  ("--doc", "path", False, "out/page.html"),

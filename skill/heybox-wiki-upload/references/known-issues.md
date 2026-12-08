@@ -27,6 +27,27 @@
 - 直接抓图片 CDN 时不要带第三方 `Referer`：`huiji-thumb.huijistatic.com` 无 Referer 返回 200，
   带外部 Referer 直接 403。这也是不要把外链图片直接写进正文的原因之一。
 
+## 2026-12-08 更正：签名仍然与路径无关
+
+有份失败日志（憎恶毒蜂）判断「`hkey` 已改为绑定整套请求参数，采集式签名无法跨接口复用」。
+当天复测否掉了这个结论：
+
+- 在 `c.xiaoheihe.cn` 采到一份签名（`path=/wiki/get_wiki_list/`），直接拿去调
+  `/wiki/get_img_list/` 和 `/wiki/get_upload_img_token/` 都成功返回；
+- 之前「同一 `_time` 三个不同 `hkey`」的证据，由不同 `nonce` 与不同路径解释，不能推出参数绑定；
+- 那次「换参数即失败」的表现是 `TypeError: Failed to fetch`，是失败响应缺 CORS 头导致浏览器抛错，
+  不是服务端在说签名不对。
+
+真正让那份日志卡住的两点：
+
+1. **签名采错了站点**：它是在 `wiki.xiaoheihe.cn` 采的（另一个 SPA，`x_app`、版本等公共参数不同），
+   拿它去 `api.xiaoheihe.cn` 的接口自然被判「非法请求」。采集必须在 `c.xiaoheihe.cn` 上做。
+2. **`tag_id` 不能传空数组**：`{"tag_id": []}` 会让凭证接口回 `param error`。技能已在
+   `_clean_payload()` 里丢弃空列表，调用方直接省略该字段即可。
+
+结论不变的部分：签名仍会失效（频率不明），失败就重采；但「换 wiki 就要换一套签名」是错的，
+一个 wiki ID 与签名无关，`wiki/<ID>/` 由凭证接口按 `wiki_id` 拼出来。
+
 ## 签名失效时
 
 症状与处置按返回区分：

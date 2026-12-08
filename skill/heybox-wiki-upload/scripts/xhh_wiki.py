@@ -96,10 +96,27 @@ def _query(wiki_id=None, extra=None):
     return q
 
 
+def _clean_payload(payload):
+    """空列表等无意义值直接丢掉（平台对 `tag_id=` 空数组会回 param error）。"""
+    if not payload:
+        return {}
+    clean = {}
+    for key, value in payload.items():
+        if isinstance(value, (list, tuple)):
+            if not value:
+                continue
+            clean[key] = ",".join(str(v) for v in value)
+        elif value is None:
+            continue
+        else:
+            clean[key] = value
+    return clean
+
+
 def api_post(path, payload=None, query=None):
     """POST 表单到 wiki API，返回解析后的 JSON。"""
     url = API_ROOT + path + "?" + urllib.parse.urlencode(_query(extra=query))
-    body = urllib.parse.urlencode(payload or {}).encode("utf-8")
+    body = urllib.parse.urlencode(_clean_payload(payload)).encode("utf-8")
     req = urllib.request.Request(url, data=body, method="POST", headers={
         "User-Agent": UA,
         "Content-Type": "application/x-www-form-urlencoded",

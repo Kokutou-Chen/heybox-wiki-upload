@@ -30,6 +30,7 @@ mkdir -p secrets
 ## 用法
 
 ```bash
+python scripts/run.py init --wiki <WIKI_ID> --title "词条名"   # 换百科先建模板
 python scripts/check_env.py --json
 python scripts/capabilities.py --check
 python scripts/workflow_guide.py --kind full --source <参考页面地址>
@@ -37,6 +38,7 @@ python scripts/workflow_guide.py --kind full --source <参考页面地址>
 python scripts/run.py fetch      --url <参考页面地址>
 python scripts/run.py images     --rules rules.json
 python scripts/run.py transcribe --title "词条名" --fragment out/content.html --doc out/page.html
+python scripts/run.py check      --wiki <WIKI_ID>
 python scripts/run.py sync       --wiki <WIKI_ID>
 python scripts/workflow_guide.py --kind full --stage finish --out . --gate
 ```

@@ -1,10 +1,33 @@
 # Changelog
 
+## 1.2.0 — 2026-12-08
+
+面向多百科的可复用路径：知道 `WIKI_ID` 就能从建模板一路跑到上传，代码里不再有写死的百科 ID。
+
+### 新增
+
+- `run.py init --wiki <ID> [--title …] [--api …]`：生成 `wikis/<ID>.json` 模板（标题、源站 api、
+  图名规则、文本修正）。`fetch` / `images` / `transcribe` 会自动从中取参数，换百科只跑这一步，
+  CDN 前缀随之变成 `wiki/<ID>/`。
+- `run.py check` 改用**上传凭证接口**做真实探针，直接回报 `upload_prefix`、`upload_url` 与图片总数；
+  失败按 `非法请求` / `请求失败了` / `请重新登录` 分诊。
+- 转写支持表格与图集：`<table>` 渲染成带内联样式的表格（`infobox` 只取其中的图，不搬几十行窄格子），
+  `ul.gallery` 逐张输出图片与说明，表内图片同样换成 CDN 地址。此前表格型页面会整块丢图丢表。
+- `images` / `transcribe` 增加 `--wiki`，用于读取 `wikis/<ID>.json` 里的标题与规则。
+
+### 修正
+
+- 凭证请求会清洗空列表：`{"tag_id": []}` 会让接口回 `param error`，现在自动丢弃。
+- 更正「`hkey` 已绑定整套请求参数」的判断：复测表明签名仍与路径无关；此前失败的实际原因是
+  签名采自 `wiki.xiaoheihe.cn`（另一个 SPA，公共参数不同），加上空 `tag_id` 导致的 `param error`。
+
+### 变更
+
+- 技能版本 1.1.2 → 1.2.0。
+
 ## 1.1.2 — 2026-12-08
 
-移除 `templates/`：里面除了文件骨架，还夹着示例词条的实际数据（`fixes.example.json` 是《生态群落》
-里那几句残缺文本的修正、`rules.example.json` 是那批图片的命名），属于测试用例，不该随技能分发。
-真正有用的「配置文件长什么样」已经并入 `references/workflow.md`。
+移除 `templates/`临时文件，并在 `references/workflow.md` 里用内联 JSON 片段说明四个配置文件的结构。
 
 ### 变更
 

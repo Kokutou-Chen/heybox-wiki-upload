@@ -14,10 +14,11 @@ CHANGELOG.md                版本记录
 .release.json               发布约定（仓库名、可见性、Release 正文来源）
 ```
 
-技能本体说明见 `skill/heybox-wiki-upload/SKILL.md`，流程规范见
+技能本体说明见 `skill/heybox-wiki-upload/SKILL.md`，流程契约见
 `skill/heybox-wiki-upload/references/workflow.md`。
 
 **详细使用方法：**
+
 ## 一、拿到技能包
 
 两种取法，任选其一：
@@ -25,10 +26,11 @@ CHANGELOG.md                版本记录
 1. **Release 资产**：在 Releases 页下载 `heybox-wiki-upload-<版本>.zip`（例如 `1.1.2`），解压。
 2. **仓库源码**：`Code → Download ZIP` 或 `git clone`，取其中的 `skill/heybox-wiki-upload/` 目录。
 
+无论哪种，检查一下解压结果：必须是 `heybox-wiki-upload/SKILL.md` 这一层，也就是直接能看到 `SKILL.md` 的那一层。
 
 ## 二、装进 DSH
 
-把整个 `heybox-wiki-upload` 文件夹放到技能目录：
+把整个 `heybox-wiki-upload` 文件夹放到技能目录（以下仅为示例，具体请按照你的实际路径来）：
 
 - Windows：`C:\Users\<用户名>\.dsh\skills\heybox-wiki-upload\`
 - macOS / Linux：`~/.dsh/skills/heybox-wiki-upload/`
@@ -52,23 +54,15 @@ python ~/.dsh/skills/heybox-wiki-upload/scripts/check_env.py --json
 如果列表里没有这个游戏、或按钮是灰的，说明该账号在这个百科没有编辑权限——这种情况只能找百科管理员开权限，
 脚本无法绕过。
 
-这一步只需要做一次，登录态通常能保持几天到几周。
+登录态通常能保持几天到几周。
 
 ## 四、把登录态导成两个文件
 
 平台接口要两样东西：cookie 和请求签名。签名由前端在页面里现算，**必须从页面采**；
 cookie 里的 `user_pkey`、`user_heybox_id` 是 **httpOnly**，页面脚本读不到，得走 CDP 或开发者工具。
 
-**有 agent 时**：让 agent 在已登录的浏览器里执行 `scripts/collect_secrets.js`，它会用 CDP 读齐
+让 agent 在已登录的浏览器里执行 `scripts/collect_secrets.js`，它会用 CDP 读齐
 cookie（含 httpOnly 项）、再触发一次列表请求抓签名，两个文件自动写进工作目录的 `secrets/`。
-
-**只有浏览器和人时**，在 `c.xiaoheihe.cn` 页面按 F12：
-
-1. Application → Storage → Cookies → 选中 `https://c.xiaoheihe.cn`，复制 `pkey`、`user_pkey`、
-   `heybox_id`、`user_heybox_id` 的值，存成 `secrets/xhh-cookies.json`（JSON 对象，键名照抄）。
-2. Console 里粘贴 `scripts/mint_sig.js` 的内容回车，然后随便点一下页面上会加载数据的按钮
-   （例如百科列表的搜索框），控制台打印出 `{"hkey": "...", "_time": ..., "nonce": "..."}`，
-   存成 `secrets/xhh-sig.json`。
 
 两个文件的结构见 `skill/heybox-wiki-upload/references/workflow.md` 的「配置文件的形状」。
 **这两个文件是凭据，不要提交、不要外发**；`.gitignore` 已经把 `secrets/` 排除。
@@ -98,6 +92,9 @@ python ~/.dsh/skills/heybox-wiki-upload/scripts/run.py check
 ```bash
 SKILL=~/.dsh/skills/heybox-wiki-upload
 
+# 0) 第一次处理某个百科时，先建模板（之后所有命令都会读它）
+python $SKILL/scripts/run.py init --wiki <WIKI_ID> --title "词条名"
+
 # 1) 抓取参考页面（MediaWiki 站点可直接给 /wiki/ 地址）
 python $SKILL/scripts/run.py fetch --url https://某站/wiki/某词条
 
@@ -115,20 +112,21 @@ python $SKILL/scripts/run.py sync
 python $SKILL/scripts/workflow_guide.py --kind full --stage finish --out . --gate
 ```
 
-门禁检查四项：正文里没有 `<a>`、没有 `src="pictures/` 相对路径、每个 `<img>` 都能对上 CDN 地址、
+换百科时只运行一次 `init --wiki <新ID>`：`wikis/<新ID>.json` 会记下标题、源站与两份可选规则，
+上传路径自动变成 `wiki/<新ID>/`，脚本里没有任何写死的百科 ID。门禁检查四项：正文里没有 `<a>`、没有 `src="pictures/` 相对路径、每个 `<img>` 都能对上 CDN 地址、
 抽三个地址实际 GET 一次返回 200。退出码 0 才表示可交付。
 
 ## 七、发布（仍由人工完成）
 
 打开 `https://c.xiaoheihe.cn/wiki/<WIKI_ID>/...` 对应的词条编辑器，切到**源码 / HTML 模式**，
-把 `*-正文片段-平台版.html` 整段粘进去，预览确认图片能显示，再保存提交。技能不碰发布环节。
+把 `*-正文片段-平台版.html` 整段粘进去，预览确认图片能显示，再保存提交。为防止错误，技能不会参与发布环节。
 
-## 省流版：需要你亲自做的四件事
+省流版：需要你亲自做的四件事
 
 1. 在 `https://c.xiaoheihe.cn` 登录，并确认对目标百科有编辑权限。
 2. 导一次登录态（agent 代跑 `collect_secrets.js`，或手工准备两个 JSON）。
-3. 提供三个信息：参考页面地址、词条标题、WIKI ID。
-4. 把生成的片段粘进编辑器并提交。
+3. 在对话时提供三个信息：参考页面地址、词条标题、WIKI ID。
+4. 把生成的片段粘进小黑盒百科编辑器并提交。
 
 其余环节（抓取、转写、命名、上传、回填、门禁）都是自动的。签名失效只需重采一次（几分钟），
 cookie 失效只需重登一次，除此之外没有需要反复操作的地方。
@@ -139,7 +137,7 @@ cookie 失效只需重登一次，除此之外没有需要反复操作的地方�
 - 图片只在 `cdn.max-c.com/wiki/<WIKI_ID>/<文件名>` 下被接受，文件名即 CDN key，改名等于换地址。
 
 签名与接口路径无关，但会失效（更像使用次数/频次限制，而不是固定时长），接口报错就重采。
-七牛回调当前返回失败，直传的图片只落在 CDN、不进后台「图片管理」素材库，但正文引用完全不受影响。
+七牛云回调当前返回失败，直传的图片只落在 CDN、不进后台「图片管理」素材库，但正文引用完全不受影响。
 
 ## 安全
 
@@ -148,5 +146,5 @@ cookie 失效只需重登一次，除此之外没有需要反复操作的地方�
 
 ## 数据来源与许可
 
-示例运行基于灰机 wiki 的《生态群落》，原文遵循 CC BY-SA 3.0；游戏截图与图像版权归
+示例运行基于环世界灰机 wiki 的《生态群落》，原文遵循 CC BY-SA 3.0；游戏截图与图像版权归
 RimWorld（Ludeon Studios）及原始上传者所有。本仓库只包含代码，以 MIT 许可发布，见 [LICENSE](LICENSE)。

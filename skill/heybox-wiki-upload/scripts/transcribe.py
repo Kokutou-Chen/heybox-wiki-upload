@@ -27,6 +27,9 @@ from dom import parse, find, find_all  # noqa: E402
 BADGE = ('<span style="display:inline-block;margin:0 2px;padding:0 4px;border:1px solid #d7c6a4;'
          'border-radius:3px;background:#fdf6e6;color:#8a6a35;font-size:12px;line-height:16px;'
          'vertical-align:1px;">{}</span>')
+TABLE_STYLE = ("width:100%;border-collapse:collapse;margin:18px 0;font-size:15px;"
+               "line-height:1.7;")
+CELL_STYLE = "border:1px solid #e3e0d8;padding:6px 10px;vertical-align:top;"
 CAPTION_STYLE = ("text-align:center;color:#8b8b8b;font-size:13px;line-height:20px;"
                  "margin:8px 0 24px;")
 H_STYLE = {
@@ -157,11 +160,27 @@ class Transcriber:
                 inner = tidy(self.inline(kid))
                 if inner and inner != "<br>":
                     out.append(f"<p>{inner}</p>")
+            elif tag == "ul" and "gallery" in cls:
+                # 图集：每项是一张图，取图并保留说明文字
+                for li in kid.kids:
+                    if li.tag != "li":
+                        continue
+                    img = first(li, "img")
+                    if img is None:
+                        continue
+                    block = self.img(img, "border-radius:6px;")
+                    if block:
+                        out.append(block)
+                    cap = tidy(self._text(li))
+                    if cap:
+                        out.append('<p style="%s">%s</p>' % (CAPTION_STYLE, esc(cap)))
             elif tag == "ul":
                 items = [tidy(self.inline(li)) for li in kid.kids if li.tag == "li"]
                 items = [i for i in items if i]
                 if items:
                     out.append("<ul>\n" + "\n".join(f"<li><p>{i}</p></li>" for i in items) + "\n</ul>")
+            elif tag == "table":
+                out.extend(self.table(kid))
             elif tag == "div":
                 if "thumb" in cls:
                     out.extend(self.thumb(kid))
@@ -174,6 +193,53 @@ class Transcriber:
             else:
                 out.extend(self.walk(kid))
         return [x for x in out if x]
+
+    def _own_rows(self, node):
+        """只取属于当前表格的行，不吞掉嵌套表格的行。"""
+        rows = []
+        for kid in node.kids:
+            if kid.tag is None:
+                continue
+            if kid.tag == "tr":
+                rows.append(kid)
+            elif kid.tag != "table":
+                rows.extend(self._own_rows(kid))
+        return rows
+
+    def table(self, node):
+        cls = node.attrs.get("class") or ""
+        blocks = []
+        if "infobox" in cls:
+            # 信息框多为竖排布局，整张搬过来只会变成几十行窄格子；只取其中的图
+            seen = set()
+            for img in find_all(node, "img"):
+                src = img.attrs.get("src")
+                if src in seen:
+                    continue
+                seen.add(src)
+                block = self.img(img, "border-radius:6px;")
+                if block:
+                    blocks.append(block)
+            return blocks
+
+        rows = []
+        for tr in self._own_rows(node):
+            cells = []
+            for cell in tr.kids:
+                if cell.tag not in ("td", "th"):
+                    continue
+                text = tidy(self.inline(cell))
+                imgs = "".join(self.img(i) for i in find_all(cell, "img"))
+                content = (text + imgs).strip()
+                if not content:
+                    continue
+                tag = "th" if cell.tag == "th" else "td"
+                cells.append('<%s style="%s">%s</%s>' % (tag, CELL_STYLE, content, tag))
+            if cells:
+                rows.append("<tr>" + "".join(cells) + "</tr>")
+        if rows:
+            blocks.append('<table style="%s">%s</table>' % (TABLE_STYLE, "".join(rows)))
+        return blocks
 
     def _text_without(self, node, skip_classes=()):
         buf = []

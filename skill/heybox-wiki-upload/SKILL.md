@@ -2,7 +2,7 @@
 name: heybox-wiki-upload
 display_name: 黑盒百科图片直传
 description: "把参考资料整理成小黑盒百科词条，并把配图直传到 cdn.max-c.com 后再回填正文；当用户要求写/改黑盒百科词条、给词条配图、批量上传词条图片，或把 HTML 里的本地图片换成平台线上地址时使用。"
-version: 1.1.2
+version: 1.2.0
 author: "Personal"
 examples_zh:
   - "把这篇文章整理成黑盒百科词条，图片一起传上去"
@@ -30,11 +30,12 @@ examples_en:
 2. **解释器单点**。只用 `scripts/check_env.py` 探到的 Python（本技能仅需标准库 3.9+）；探测不到就停下报错，不拿任意 `python` 兜底 → `@references/interpreter.md`
 3. **先探测再安装**。任何安装动作前必须先跑 `check_env.py`；本技能正常不需要装任何包 → `@references/interpreter.md`
 4. **退出码 75 = 问用户**。`ask <原因>:` 后以 75 退出是提问，不是失败：不要自己回答、不要重试 → `@references/ask-protocol.md`
-5. **图片只认 CDN**。正文里不许出现 `pictures/…` 相对路径，也不许留 `<a>` 标签；小图标转文字徽章 → `@references/qa-gate.md`
-6. **文件名即 key**。图片文件名一旦上传就定稿，改名等于换地址，必须重跑 `sync` → `@references/workflow.md`
-7. **登录态按批次管理**。签名会失效（更像使用次数限制而非固定 TTL），cookie 里 httpOnly 项必须齐；`check` 报 `sig_age_min` 仅供参照，接口回「请求失败了」就重采，别一份用到黑 → `@references/known-issues.md`
-8. **交付前必须过门禁**。`workflow_guide.py --stage finish --gate` 非 0 不交付 → `@references/qa-gate.md`
-9. **改动全局文件先报告**。装到 `~/.dsh/skills`、覆盖 `secrets/`、删除用户产物之前，先列路径与影响，等确认。
+5. **百科 ID 只从参数来**。`--wiki` / `HEYBOX_WIKI_ID` / `wikis/<ID>.json` 三选一，代码里不写默认 ID；换百科只跑 `init`，不改脚本 → `@references/workflow.md#换百科模板化路径`
+6. **图片只认 CDN**。正文里不许出现 `pictures/…` 相对路径，也不许留 `<a>` 标签；小图标转文字徽章 → `@references/qa-gate.md`
+7. **文件名即 key**。图片文件名一旦上传就定稿，改名等于换地址，必须重跑 `sync` → `@references/workflow.md`
+8. **登录态按批次管理**。签名会失效（更像使用次数限制而非固定 TTL），cookie 里 httpOnly 项必须齐；`check` 报 `sig_age_min` 仅供参照，接口回「请求失败了」就重采，别一份用到黑 → `@references/known-issues.md`
+9. **交付前必须过门禁**。`workflow_guide.py --stage finish --gate` 非 0 不交付 → `@references/qa-gate.md`
+10. **改动全局文件先报告**。装到 `~/.dsh/skills`、覆盖 `secrets/`、删除用户产物之前，先列路径与影响，等确认。
 
 ## 开始任何任务之前（固定三步，不要跳）
 
@@ -51,6 +52,7 @@ python scripts/workflow_guide.py --kind full --source <参考页面地址>   # 3
 | 用户要什么 | 入口 | 契约 |
 |---|---|---|
 | 从零做一篇词条（连图片一起） | `workflow_guide --kind full` → `fetch` → `images` → `transcribe` → `sync` | `@references/workflow.md` |
+| 换一个百科（新 WIKI_ID） | `init --wiki <WIKI_ID>` → 之后照常跑 | `@references/workflow.md#换百科模板化路径` |
 | 已经抓好了 `build/page.html`，只想重出正文 | `transcribe` | `@references/workflow.md` |
 | 图片改过/新增，重新上传并回填 | `sync` | `@references/workflow.md` |
 | 正文图片裂了、要把本地路径换成线上地址 | `sync --rewrite-only` | `@references/workflow.md` |
